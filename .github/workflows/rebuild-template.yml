@@ -1,0 +1,69 @@
+name: Rebuild and rescan wiki template
+
+# The image used to be built on the Mac, which ran out of disk: rebuild.sh runs
+# two buildx builds, loads one image, and keeps the layer cache. A runner has
+# the disk. Keep every build step in rebuild.sh -- a workflow with its own copy
+# drifts from the script, and the sibling pi template broke that way once.
+#
+# Two failures are easy to repeat here:
+#   1. IMAGE_NAME must name the Docker Hub namespace (nmiquan), not the GitHub
+#      handle (qunm00). A mismatch fails at the push step, after the build.
+#   2. A single-arch publish is unusable. A sandbox runs on the host arch with
+#      no CPU emulation, so latest must be a two-platform index. That is why
+#      QEMU and buildx are set up below.
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - 'README.md'
+      - 'Dockerfile'
+      - 'rebuild.sh'
+      - '.github/workflows/rebuild-template.yml'
+  # Weekly: republish from the current base image, so a fix in the base layer
+  # does not wait for a commit. Each run adds a tag with the build date.
+  schedule:
+    - cron: "0 0 * * 1"
+
+env:
+  IMAGE_NAME: nmiquan/sbx-llm-wiki-template
+  PLATFORMS: linux/amd64,linux/arm64
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # The runner is amd64; QEMU provides binfmt handlers so buildx can
+      # assemble the linux/arm64 leg. Both legs are required: a sandbox has no
+      # CPU emulation, so a one-arch tag is broken on the other arch.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # rebuild.sh scans with Docker Scout, which the runner does not ship.
+      - name: Install Docker Scout
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/docker/scout-cli/main/install.sh | sh -s --
+
+      # Build, pi --version check, scan, push, and platform check all stay in
+      # rebuild.sh, so a local run and a CI run do the same steps.
+      - name: Run rebuild script
+        run: |
+          chmod +x rebuild.sh
+          ./rebuild.sh

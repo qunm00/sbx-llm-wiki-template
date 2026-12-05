@@ -29,18 +29,33 @@ setting is how this sandbox pins the local model. Without the trust setting, a
 fresh sandbox would ask, then run with no default provider. The setting can
 only live in the agent directory, so it is baked here rather than in the mount.
 
+## Builds run in CI
+
+GitHub Actions builds and publishes the image, so the Mac does not hold the
+build cache. `.github/workflows/rebuild-template.yml` runs on a push to `main`
+that changes the Dockerfile, `rebuild.sh`, this README, or the workflow, on a
+manual dispatch, and weekly on Monday at 00:00 UTC. The weekly run republishes
+from the current base image, so a fix in the base layer does not wait for a
+commit.
+
+Two repository settings are required:
+
+- Variable `DOCKERHUB_USERNAME`: the Docker Hub user name.
+- Secret `DOCKERHUB_TOKEN`: an access token with write access to
+  `nmiquan/sbx-llm-wiki-template`.
+
+Each run publishes `latest` and a tag with the build date, so the tag list grows
+by one tag a week. The workflow sets `PLATFORMS=linux/amd64,linux/arm64` and
+calls `./rebuild.sh`, so a local run and a CI run do the same steps.
+
 ## Platforms
 
-Published as `linux/arm64` only: the sandbox host is the Mac. Add
-`linux/amd64` only if that changes:
+CI publishes `linux/amd64` and `linux/arm64`, so either host finds an image. A
+local run publishes `linux/arm64` only, because the sandbox host is the Mac. Set
+`PLATFORMS=linux/amd64,linux/arm64 ./rebuild.sh` to publish both locally, or
+`PLATFORMS=linux/amd64` for one leg.
 
-```bash
-PLATFORMS=linux/amd64,linux/arm64 ./rebuild.sh
-```
-
-Single-arch publishing needs no binfmt handlers.
-
-## Build, verify, publish
+## Build, verify, publish (optional, local)
 
 ```bash
 docker build -t sbx-llm-wiki-template:local .
@@ -54,9 +69,11 @@ The second command must print `v26.` and a pi version. The third must show
 else.
 
 `./rebuild.sh` builds, checks `pi --version`, scans for critical and high CVEs
-with Docker Scout, pushes, and then confirms the published tag carries
-`linux/arm64`. It pushes to Docker Hub as `nmiquan/sbx-llm-wiki-template`,
-tagged by build date, plus a rolling `latest`. Run `docker login` first.
+with Docker Scout, pushes, and then confirms the published index carries every
+platform in `PLATFORMS`. It pushes to Docker Hub as
+`nmiquan/sbx-llm-wiki-template`, tagged by build date, plus a rolling `latest`.
+Run `docker login` first. This is the same script CI runs. Use it to check a
+Dockerfile change, not to publish, unless CI is unavailable.
 
 ## Using this template
 

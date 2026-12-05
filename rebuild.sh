@@ -3,9 +3,10 @@ set -euo pipefail
 
 IMAGE_NAME="${IMAGE_NAME:-nmiquan/sbx-llm-wiki-template}"
 TAG="${TAG:-$(date +%Y-%m-%d)}"
-# The sandbox host is the Mac, so one leg is enough; there is no CPU emulation
-# in a sandbox, so a single-arch image is unusable on the other arch. set
-# PLATFORMS=linux/amd64,linux/arm64 to publish both.
+# A local run publishes one leg: the sandbox host is the Mac. A sandbox has no
+# CPU emulation, so a single-arch image is unusable on the other arch. CI sets
+# PLATFORMS=linux/amd64,linux/arm64, and the platform check at the end fails
+# when a leg is missing from the published index.
 PLATFORMS="${PLATFORMS:-linux/arm64}"
 FULL_IMAGE="${IMAGE_NAME}:${TAG}"
 LATEST_IMAGE="${IMAGE_NAME}:latest"
@@ -36,9 +37,11 @@ else
 fi
 docker buildx inspect --bootstrap > /dev/null
 
-echo "==> Building ${FULL_IMAGE} for ${PLATFORMS} (local arch, for verify + scan)"
-# Single-platform --load build: the same Dockerfile steps, but emulated legs
-# aren't needed here and the result can be run and scanned locally.
+echo "==> Building ${FULL_IMAGE} for the local arch (verify + scan)"
+# Single-platform --load build: the same Dockerfile steps, built for whichever
+# arch runs this script (arm64 on the Mac, amd64 on a CI runner), so the result
+# can be run and scanned. --load cannot carry a multi-platform build, so this
+# line must not take PLATFORMS.
 docker buildx build --load -t "${FULL_IMAGE}" .
 
 echo "==> Verifying pi runs"
