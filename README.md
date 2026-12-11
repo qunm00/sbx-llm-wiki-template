@@ -13,6 +13,10 @@ Built on Docker's `docker/sandbox-templates:shell-docker` base.
 - `pi`, installed globally with npm
 - [`pi-ollama`](https://github.com/CaptCanadaMan/pi-ollama), which reads
   `OLLAMA_HOST` and registers the models on that server
+- [`pi-subagents`](https://github.com/tintinweb/pi-subagents) 0.26.3, pinned,
+  which provides the `Agent` tool and the custom agent types under
+  `.pi/agents/`. A closed sandbox cannot run `pi install`, so the extension has
+  to arrive with the image
 
 ## What is deliberately left out
 
@@ -20,6 +24,11 @@ The coding template installs Context7, Plannotator, `pi-continual-learning`,
 `pi-skills`, and superpowers. None of them are here. Each one is another process
 that reaches the network, and this sandbox is meant to reach exactly one host:
 the Ollama server on the Mac.
+
+`pi-subagents` is here because it reaches no host of its own: a subagent's model
+call goes to the same Ollama server the parent uses, through the same provider.
+It ships with no agent types of its own; the wiki's two live in the mounted
+`seed/.pi/agents/`, so changing them needs no rebuild.
 
 ## Agent settings in the image
 

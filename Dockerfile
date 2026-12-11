@@ -24,7 +24,11 @@ RUN mkdir -p "$HOME/.pi/agent" && printf '%s\n' \
     '  "defaultProjectTrust": "always"' \
     '}' > "$HOME/.pi/agent/settings.json"
 
-RUN pi install npm:pi-ollama
+# pi-subagents gives the sandbox the Agent tool, so an ingest can write the wiki
+# in subagents. Pinned: a closed sandbox cannot run `pi install`, so the image
+# is the only place this extension can come from.
+RUN pi install npm:pi-ollama \
+    && pi install npm:@tintinweb/pi-subagents@0.26.3
 
 USER agent
 WORKDIR /workspace
