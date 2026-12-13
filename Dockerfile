@@ -5,7 +5,7 @@ FROM docker/sandbox-templates:shell-docker
 USER root
 
 RUN curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
-    && apt-get install -y nodejs \
+    && apt-get install -y nodejs git \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -29,6 +29,21 @@ RUN mkdir -p "$HOME/.pi/agent" && printf '%s\n' \
 # is the only place this extension can come from.
 RUN pi install npm:pi-ollama \
     && pi install npm:@tintinweb/pi-subagents@0.26.3
+
+# The wiki follows the plain English skill the host agent already uses. The
+# sandbox has no GitHub, so the skill must arrive with the image, and it goes
+# in the user skills directory rather than a package: pi-subagents preloads a
+# named skill from ~/.pi/agent/skills, and it does not read a package's
+# skills/ folder.
+ARG SIMPLE_ENGLISH_REF=v2.1.2
+RUN git clone --depth 1 --branch "$SIMPLE_ENGLISH_REF" \
+        https://github.com/AminBlg/SimpleEnglish /tmp/simple-english \
+    && mkdir -p "$HOME/.pi/agent/skills" \
+    && cp -r /tmp/simple-english/skills/simple-english \
+             "$HOME/.pi/agent/skills/simple-english" \
+    && cp /tmp/simple-english/LICENSE \
+          "$HOME/.pi/agent/skills/simple-english/LICENSE" \
+    && rm -rf /tmp/simple-english
 
 USER agent
 WORKDIR /workspace

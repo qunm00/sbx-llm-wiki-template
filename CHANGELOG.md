@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 - 2026-12-13
+
+The image installs `simple-english` 2.1.2 from pinned tag `v2.1.2` into
+`~/.pi/agent/skills/simple-english`, with its `LICENSE` and `references/`. It is
+a copy and not a package: `pi-subagents` preloads a named skill from
+`~/.pi/agent/skills`, and it never reads a package's `skills/` folder, so an
+`pi install` alone would leave the two ingest writers with no rules. `git` joins
+the apt packages, for the clone.
+
 ## 0.2.0 - 2026-12-11
 
 Install `pi-subagents` 0.26.3, pinned, so the sandbox has the `Agent` tool. The

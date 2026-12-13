@@ -1,8 +1,9 @@
 # sbx-llm-wiki-template
 
 An image for running the [`pi`](https://github.com/earendil-works/pi) agent
-inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), with a
-model served by Ollama on the sandbox host and nothing else.
+inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), for an
+LLM-maintained wiki: a hosted model by default, with a model served by Ollama on
+the sandbox host as the offline fallback.
 
 Built on Docker's `docker/sandbox-templates:shell-docker` base.
 
@@ -17,18 +18,30 @@ Built on Docker's `docker/sandbox-templates:shell-docker` base.
   which provides the `Agent` tool and the custom agent types under
   `.pi/agents/`. A closed sandbox cannot run `pi install`, so the extension has
   to arrive with the image
+- [`simple-english`](https://github.com/AminBlg/SimpleEnglish) 2.1.2, pinned,
+  copied from upstream tag `v2.1.2` at build time into
+  `~/.pi/agent/skills/simple-english`, with its `LICENSE`. It is a copy and
+  not a package, because `pi-subagents` preloads a named skill from
+  `~/.pi/agent/skills` and never reads a package's `skills/` folder. It reaches
+  no host at run time
 
 ## What is deliberately left out
 
 The coding template installs Context7, Plannotator, `pi-continual-learning`,
 `pi-skills`, and superpowers. None of them are here. Each one is another process
-that reaches the network, and this sandbox is meant to reach exactly one host:
-the Ollama server on the Mac.
+that reaches the network, and this sandbox is meant to reach exactly the hosts
+the kit allows: the model API and the Ollama server on the Mac.
 
 `pi-subagents` is here because it reaches no host of its own: a subagent's model
 call goes to the same Ollama server the parent uses, through the same provider.
 It ships with no agent types of its own; the wiki's two live in the mounted
 `seed/.pi/agents/`, so changing them needs no rebuild.
+
+A skill is markdown that reaches nothing, so the rule above does not keep it
+out. `simple-english` is the one, and it arrives by clone at build time: the
+closed sandbox has no GitHub, so it cannot be installed there later. Installing
+it as a package as well would advertise the same name twice, which is why it is
+a plain directory in the user skills folder and no line in `packages`.
 
 ## Agent settings in the image
 
@@ -70,12 +83,14 @@ local run publishes `linux/arm64` only, because the sandbox host is the Mac. Set
 docker build -t sbx-llm-wiki-template:local .
 docker run --rm sbx-llm-wiki-template:local sh -c 'node --version && pi --version'
 docker run --rm sbx-llm-wiki-template:local cat /home/agent/.pi/agent/settings.json
+docker run --rm sbx-llm-wiki-template:local ls /home/agent/.pi/agent/skills
 ./rebuild.sh
 ```
 
 The second command must print `v26.` and a pi version. The third must show
-`defaultProjectTrust` and a `packages` list holding `pi-ollama` and nothing
-else.
+`defaultProjectTrust` and a `packages` list holding `pi-ollama` and
+`@tintinweb/pi-subagents@0.26.3`, and no entry for the skill. The fourth must
+print `simple-english`.
 
 `./rebuild.sh` builds, checks `pi --version`, scans for critical and high CVEs
 with Docker Scout, pushes, and then confirms the published index carries every
