@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 - 2026-12-13
+
+Install `pi-deepseek-search` 1.2.2, pinned, so the agent has `web_search` and
+`web_fetch`. It adds no host and no secret: it calls `api.deepseek.com` with
+`DEEPSEEK_API_KEY`, and the kit already carries both for the model. DeepSeek
+fetches the page on its side, so a fetch works in a sandbox with no general
+internet. Each successful call costs 0.75 USD per 1,000 requests. A sandbox
+built before this has neither tool, so rebuild the template and run
+`pi-wiki-sbx --new`.
+
 ## 0.3.0 - 2026-12-13
 
 The image installs `simple-english` 2.1.2 from pinned tag `v2.1.2` into

@@ -27,8 +27,13 @@ RUN mkdir -p "$HOME/.pi/agent" && printf '%s\n' \
 # pi-subagents gives the sandbox the Agent tool, so an ingest can write the wiki
 # in subagents. Pinned: a closed sandbox cannot run `pi install`, so the image
 # is the only place this extension can come from.
+#
+# pi-deepseek-search gives the agent `web_search` and `web_fetch`. It needs no
+# key of its own: it reads DEEPSEEK_API_KEY, which the kit already binds to
+# api.deepseek.com, the one host other than the Mac that this sandbox reaches.
 RUN pi install npm:pi-ollama \
-    && pi install npm:@tintinweb/pi-subagents@0.26.3
+    && pi install npm:@tintinweb/pi-subagents@0.26.3 \
+    && pi install npm:pi-deepseek-search@1.2.2
 
 # The wiki follows the plain English skill the host agent already uses. The
 # sandbox has no GitHub, so the skill must arrive with the image, and it goes

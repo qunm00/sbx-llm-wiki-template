@@ -18,6 +18,12 @@ Built on Docker's `docker/sandbox-templates:shell-docker` base.
   which provides the `Agent` tool and the custom agent types under
   `.pi/agents/`. A closed sandbox cannot run `pi install`, so the extension has
   to arrive with the image
+- [`pi-deepseek-search`](https://github.com/bxff/pi-deepseek-search) 1.2.2,
+  pinned, which provides `web_search` and `web_fetch` over DeepSeek's Search and
+  Fetch APIs. It reaches no host of its own: it calls `api.deepseek.com` with
+  `DEEPSEEK_API_KEY`, the key and the host the kit already uses for the model.
+  Each successful call costs 0.75 USD per 1,000 requests, and the tool footer
+  shows an estimate
 - [`simple-english`](https://github.com/AminBlg/SimpleEnglish) 2.1.2, pinned,
   copied from upstream tag `v2.1.2` at build time into
   `~/.pi/agent/skills/simple-english`, with its `LICENSE`. It is a copy and
@@ -36,6 +42,10 @@ the kit allows: the model API and the Ollama server on the Mac.
 call goes to the same Ollama server the parent uses, through the same provider.
 It ships with no agent types of its own; the wiki's two live in the mounted
 `seed/.pi/agents/`, so changing them needs no rebuild.
+
+`pi-deepseek-search` is here for the same reason. It reaches the model host the
+kit already allows, with the key the kit already stores, so it adds no host and
+no secret to the sandbox policy.
 
 A skill is markdown that reaches nothing, so the rule above does not keep it
 out. `simple-english` is the one, and it arrives by clone at build time: the
@@ -88,9 +98,9 @@ docker run --rm sbx-llm-wiki-template:local ls /home/agent/.pi/agent/skills
 ```
 
 The second command must print `v26.` and a pi version. The third must show
-`defaultProjectTrust` and a `packages` list holding `pi-ollama` and
-`@tintinweb/pi-subagents@0.26.3`, and no entry for the skill. The fourth must
-print `simple-english`.
+`defaultProjectTrust` and a `packages` list holding `pi-ollama`,
+`@tintinweb/pi-subagents@0.26.3`, and `pi-deepseek-search@1.2.2`, and no entry
+for the skill. The fourth must print `simple-english`.
 
 `./rebuild.sh` builds, checks `pi --version`, scans for critical and high CVEs
 with Docker Scout, pushes, and then confirms the published index carries every
